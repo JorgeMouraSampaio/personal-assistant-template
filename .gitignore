@@ -10,3 +10,5 @@
 # Meetings/Processed Meetings/ and Meetings/Transcripts/). Keep only the README.
 Meetings/Inbox/*
 !Meetings/Inbox/README.md
+# The demo meeting that ships with the template (see README.md).
+!Meetings/Inbox/Tidewheel weekly check-in*.md

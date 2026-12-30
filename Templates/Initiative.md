@@ -36,6 +36,7 @@ Company: "[[${company}]]"
 Stakeholders:
 Related Projects:
 Related Tasks:
+Related Transcripts:
 Link: ${link}
 Slack Channels:
 Slack DMs:

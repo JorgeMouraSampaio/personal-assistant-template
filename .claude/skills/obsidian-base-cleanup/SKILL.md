@@ -30,7 +30,7 @@ tag is load-bearing, never drop it**), except Meetings, which filters by folder.
 | People | `People/<Company>/` | tag `People` | `Company`, `Division`, `Role`, `Email`, `LinkedIn`, `Notes` |
 | Companies | `Companies/` | tag `Company` | `Division`, `Stakeholders`, `Projects`, `Notes`, `Slack Channels`, `Slack DMs` |
 | Projects | `Projects/Client projects/<Company>/`, or `Projects/Internal projects/` (flat) | tag `Project` | `Project Number` (quoted, one global sequence, template auto-assigns `max+1`), `Company`, `Division` (your own company only: internal/personal), `Initiative`, `Start/End Date`, `Status`, `Stakeholders`, `Related Tasks`, `Link`, `Slack Channels`, `Slack DMs` |
-| Initiatives | `Initiatives/` (flat) | tag `Initiative` | `Initiative Number` (quoted, its own sequence), `Company`, `Stakeholders`, `Related Projects`, `Related Tasks`, `Link`, `Slack Channels`, `Slack DMs`. No `Status`, no dates. |
+| Initiatives | `Initiatives/` (flat) | tag `Initiative` | `Initiative Number` (quoted, its own sequence), `Company`, `Stakeholders`, `Related Projects`, `Related Tasks`, `Related Transcripts`, `Link`, `Slack Channels`, `Slack DMs`. No `Status`, no dates. |
 | Tasks | `Tasks/Task Notes/` (flat) | tag `Task` | `Task Number`, `Status`, `Project`, `Initiative`, `Stakeholders`, `Company`, `Created/Due Date`, `Notes`, `Links` (see `obsidian-create-task`) |
 | Meetings | `Meetings/Processed Meetings/` | folder `file.inFolder("Meetings/Processed Meetings")` | `Date`, `Attendees`, `Company`, `Project`, `Initiative`, `Links`, `Transcript` |
 | Sessions | `Sessions/<Project or Initiative>/` | tag `Session` | `Date`, `Project`, `Initiative`, `Company`, `Tasks Completed`, `Tasks In Progress` (see `obsidian-log-session`) |
@@ -86,7 +86,7 @@ duplicate.)
 project note is not finished until it has a target `End Date` and a
 `## Milestones` list. Ask the user for both, one project at a time. You may suggest
 candidate milestones drawn from the Overview, linked meetings, and open tasks,
-but **never write one without his explicit authority** — an unanswered
+but **never write one without their explicit authority** — an unanswered
 suggestion creates nothing, and an empty `## Milestones` beats an invented one.
 Milestones are checkboxes, `- [ ] <name> — YYYY-MM-DD`, one per line. An
 initiative has no `End Date` to ask for, being open-ended, but its
@@ -158,6 +158,8 @@ Related Projects:            # quoted wikilinks to project notes
   - "[[Widget Benchmark]]"
 Related Tasks:               # ALIASED wikilinks that display the task number
   - "[[Review the one-pager|#194]]"
+Related Transcripts:         # ALIASED links with the full path, oldest first
+  - "[[Meetings/Transcripts/2026-wk.21/GTM session-transcript|2026-05-21 GTM session]]"
 Link:
 Slack Channels:              # quoted, with the #: an unquoted # is a YAML comment
   - "#acme-widget-launch"
@@ -169,6 +171,10 @@ Slack DMs:                   # quoted person wikilinks
 `Related Tasks` uses the aliased form `- "[[<task title>|#<Task Number>]]"` so
 the base column reads as a list of task numbers while the link still resolves to
 the note's basename. Project notes carry the same `Related Tasks` list.
+
+`Related Transcripts` links the transcripts of the initiative's meetings (see
+CLAUDE.md, rule 5). Always write the full path: recurring meetings share a
+transcript basename, so a bare link can open the wrong week.
 
 The body is the initiative's dashboard, in this order: `## Overview`,
 `## Tasks` (`![[All Tasks.base#Initiative Table]]`, grouped by Status),

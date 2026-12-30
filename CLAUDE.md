@@ -19,7 +19,7 @@ file for step-by-step detail.
 | `obsidian-create-task` | Turning natural language into a task. Task-entry METHOD 1. |
 | `obsidian-process-meeting` | Processing a Granola note in `Meetings/`. Task-entry METHOD 2. |
 | `obsidian-log-session` | The user finishes a work session. |
-| `obsidian-daily-rundown` | "What's on my plate." Also scheduled daily at 9am. |
+| `obsidian-daily-rundown` | "What's on my plate." Also scheduled daily at 9am. Every run first processes any unprocessed meetings in `Meetings/Inbox/`, then shows the staged tasks for approval. |
 | `obsidian-book-tasks` | "Book my tasks." On demand only, never at task creation. |
 | `obsidian-process-resource` | "Process my resources" / "compile". Also auto-scans `raw/`. |
 
@@ -30,7 +30,7 @@ file for step-by-step detail.
 | Companies | `Companies/` | tagged `Company` | Division, Stakeholders, Projects, Meetings, Notes, Slack Channels, Slack DMs |
 | People | `People/<Company>/` | tagged `People` | Company, Division, Role, Email, LinkedIn, Notes |
 | Projects | `Projects/Client projects/<Company>/` and `Projects/Internal projects/` | tagged `Project` | Project Number, Company, Initiative, Start/End Date, Status, Related Tasks, Link, Slack Channels, Slack DMs |
-| Initiatives | `Initiatives/` (flat) | tagged `Initiative` | Initiative Number, Company, Stakeholders, Related Projects, Related Tasks, Link, Slack Channels, Slack DMs |
+| Initiatives | `Initiatives/` (flat) | tagged `Initiative` | Initiative Number, Company, Stakeholders, Related Projects, Related Tasks, Related Transcripts, Link, Slack Channels, Slack DMs |
 | Tasks | `Tasks/Task Notes/` (flat) | tagged `Task` | Task Number, Status, Project, Initiative, Stakeholders, Company, Created/Due Date, Priority, Effort, Booked ?, Notes, Links |
 | Meetings | `Meetings/Processed Meetings/` | it sits in that folder (not by tag) | Date, Attendees, Company, Project, Initiative, Links, Transcript |
 | Sessions | `Sessions/<Project or Initiative>/` | tagged `Session` | Date, Project, Initiative, Company, Tasks Completed, Tasks In Progress |
@@ -171,7 +171,8 @@ to the fullest name, and fix backlinks with an exact token replace.
   - `Rundowns/`: digest notes tagged `Rundown`, never `Task`. They must stay out
     of the Tasks base and the kanban boards.
   - `Pending/`: holds the single **untagged** `Proposed Tasks.md` staging queue.
-    A proposal is not a task: never tagged `Task`, never numbered, never on a
+    A staged task (also called a proposed task: the two words mean the same
+    thing) is not a task yet: never tagged `Task`, never numbered, never on a
     board.
 
 **4. Divisions are plain-text org units.**
@@ -224,6 +225,11 @@ do not use it. Set the company name in `Templates/Project.md` (`OWN_COMPANY`).
   when unknown. Calendar slots are sized from it.
 - `Booked ?` is a plain `Y` or `N`, defaulting to `N`. Flip it to `Y` once a
   calendar slot exists.
+- `Backlog: Y` parks an open task in the backlog. Moving a task there clears its
+  `Due Date` and leaves `Status` as it is. The rundown lists backlog tasks only in
+  their own `## Backlog 🗄️` section, and bulk booking skips them. Absent or blank
+  means not in the backlog. Move a task out by clearing `Backlog` and giving it a
+  due date. Only the user moves tasks in or out.
 - **`Status` frontmatter is the single source of truth.** The kanban board
   (`Tasks/Tasks Kanban.base`, and the `Project Board` view for ad hoc use) is a
   TaskNotes view over it: it picks up tasks, and drag-drop writes `Status` back.
@@ -235,6 +241,12 @@ do not use it. Set the company name in `Templates/Project.md` (`OWN_COMPANY`).
   hand-maintained index, so append to it whenever a task is created against that
   container. The embedded task table is the live view; `Related Tasks` is the
   at-a-glance list you can read in the frontmatter.
+- `Related Transcripts` on an initiative lists the transcripts of its meetings:
+  those filed under it or under one of its projects, plus any meeting that gives
+  it a section of its own. Each entry is an aliased link with the **full path**,
+  `- "[[Meetings/Transcripts/<YYYY>-wk.<WW>/<title>-transcript|YYYY-MM-DD <title>]]"`.
+  The path is required because recurring meetings share a transcript basename.
+  Append to it whenever a meeting is filed. Projects do not carry this key.
 - **Projects** carry a sequential `Project Number`, always quoted. One global
   sequence across all companies. The Project template assigns (highest) + 1.
 - **Initiatives** are open-ended containers, wider than a project, and carry
@@ -248,20 +260,23 @@ do not use it. Set the company name in `Templates/Project.md` (`OWN_COMPANY`).
 - **Every project needs a target `End Date` and milestones.** When creating a
   project, ask the user for both: the target end date, and each milestone with its
   own end date. Suggest candidate milestones from the note's Overview, meetings,
-  and open tasks, but **never write a milestone without his explicit
-  authority.** A suggestion he did not answer creates nothing. Leaving
-  `## Milestones` empty is correct until he decides; inventing entries is not.
+  and open tasks, but **never write a milestone without their explicit
+  authority.** A suggestion they did not answer creates nothing. Leaving
+  `## Milestones` empty is correct until they decide; inventing entries is not.
 
 **6. Never write a Task note off a meeting without the user's explicit sign-off.**
 Filing the meeting is unconditional and immediate: the note, the transcript, the
-entities, the `## Action items`. Creating tasks is not. Report the extraction,
-then wait. Approval can be blanket, selective, or come with edits. Silence
-creates nothing. Until approval, action-item bullets read
-`(proposed task, pending validation)` as plain text, never as wikilinks. The
-unattended auto-scan has nobody to ask, so it stages proposals in
-`Tasks/Pending/Proposed Tasks.md`. This gate covers METHOD 2 only: a task the user
-asks for directly is validated by the asking.
-`obsidian-process-meeting` holds the reporting format.
+entities, the `## Action items`. Creating tasks is not. Every run, interactive or
+unattended, writes the extracted tasks to the staging queue
+`Tasks/Pending/Proposed Tasks.md`. "Staged task" and "proposed task" are one
+concept: use "staged", and never show them as a separate chat list. The rundown
+always lists the queue as lettered Staged tasks (A, B, C…), and the user approves by
+letter: blanket, selective, or with edits. Silence creates nothing. Until
+approval, action-item bullets read `(staged task, pending validation)` as plain
+text, never as wikilinks. Every rundown request first processes any unprocessed
+meetings in `Meetings/Inbox/`, so their staged tasks are in the list. This gate
+covers METHOD 2 only: a task the user asks for directly is validated by the asking.
+`obsidian-process-meeting` holds the procedure.
 
 **7. Never enrich a Granola note in place while it still has `granola_id`.**
 The plugin owns any file carrying that key **anywhere in the vault**, and
@@ -312,6 +327,18 @@ copy it into the note to "keep" it. The link is the retrieval path.
   right note, leave it. Drop the query string (everything from `?`), but keep
   a `#gid=` anchor, since it points at a specific Sheets tab.
 - Say in the reply which note got the link.
+
+**12. A name in a meeting summary is a sound, not a spelling.**
+Granola mistranscribes names, and its summary repeats the error. Before linking
+or creating a person, company, or project named in a summary body or a dictated
+request, collect every note that sounds like the name and pick the one whose
+role fits the sentence. An exact basename match is not enough: `[[Karen Field]]`
+is a real colleague, and "Karen" in a conversation about a client's till system is
+`[[Kieran Walsh]]`, that client's operations lead. If no candidate fits, or two do,
+leave the name as plain text and ask the user. Never create a note for a bare
+first name that sounds like someone already in the vault. Known manglings live
+in `.claude/skills/obsidian-process-meeting/known-names.md`; add a row whenever
+the user corrects a name. `obsidian-process-meeting` holds the procedure.
 
 ## Templater folder templates
 

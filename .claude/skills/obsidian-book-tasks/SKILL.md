@@ -55,6 +55,20 @@ this vault ships with.
   Links). The container is the `Project`, else the `Initiative`, same as the
   rundown. Keep the Notes text as written; do not summarise or add to it.
   No location, no attendees.
+- **Event color:** green when the task is on time, red when it
+  is overdue. This applies to every `Task #<n>` event, including one-off
+  bookings and moved slots.
+  - **Green:** `colorId: "10"` (Basil, in Google Calendar). Pick another if you like.
+  - **Red:** `colorId: "11"` (Tomato). A slot is red when the slot's date is
+    after the task's `Due Date`, or when the task is still open (not
+    `Completed` or `Discarded`) and its `Due Date` is before today. A slot is
+    green in every other case, including a task with no due date.
+  - Read `Due Date` and `Status` from the task note, never from the event
+    description, which can be stale.
+  - **Recolor on request** ("colour my tasks"): list the `Task #<n>` events from
+    the Monday of the current week onward, apply the rule, and update only the
+    events whose color changes, with `notificationLevel: NONE`. Colors drift as
+    due dates pass, so a slot that was green can turn red on a later run.
 
 ## What counts (task selection)
 
@@ -68,6 +82,8 @@ when ALL hold:
   the end as "needs an Effort estimate", never guess one.
 - `Booked ?` is `N`. Tasks already `Y` are skipped (this is what makes re-runs
   safe and idempotent).
+- `Backlog` is not `Y`. Backlog tasks are parked: a bulk run never books them. Book
+  one only when the user names it.
 
 ## Ordering
 
@@ -87,7 +103,7 @@ is the overflow. Both are computed from the same event list:
 1. List events on the primary calendar for that day (`list_events`, that day's
    bounds, `timeZone: Europe/Lisbon`).
 2. **Blockers = every busy event that overlaps the day**: real meetings AND small
-   events like `Emails`, `Lunch`, `drop off the kid`, `Closing tasks`,
+   events like `Emails`, `Lunch`, `Gym`, `Closing tasks`,
    `Manager Time`, syncs, reminders, `Out of office`, AND any existing `Task #NN`
    events already booked. The **`Work Block` is the one exception** and is NOT a
    blocker (tasks sit on top of it).
@@ -144,7 +160,7 @@ Tue 2026-07-21  (Work Block 10:00–12:00, free 10:15–12:00)
   11:20–11:35  Task #79  Sync with Alex on template versioning    (due 07-21)
   14:30–15:30  Task #80  Draft the Q3 pitch deck ...              (due 07-22) [outside Work Block]
 Wed 2026-07-22  (Work Block 10:00–12:00, free 10:30–12:00)
-  10:30–10:40  Task #88  Confirm Ines + Pedro ready ...          (due 07-21) ⚠ late
+  10:30–10:40  Task #88  Confirm the training dates ...          (due 07-21) ⚠ late
   ...
 Not booked (needs Effort): #20, #66
 Not booked (no capacity in horizon): none
@@ -164,7 +180,7 @@ For each planned slot, in order:
 
 1. `create_event` on `you@example.com`: `summary: "Task #<n>"`,
    `startTime`/`endTime` as ISO 8601 with `timeZone: Europe/Lisbon`,
-   `description` built as in Fixed configuration, no attendees.
+   `description` built as in Fixed configuration, `colorId: "10"`, no attendees.
 2. Set that task note's `Booked ?` frontmatter to `Y` (exact-match the `Booked ?:`
    line; change nothing else, never touch `Status`, `Effort`, `Due Date`, etc.).
 

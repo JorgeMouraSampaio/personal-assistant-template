@@ -9,10 +9,11 @@ description: >-
   into Meetings/Processed Meetings/ (Date, Attendees, Company, Project as wikilinks),
   files the raw transcript into Meetings/Transcripts/ tagged RawTranscript, auto-creates any missing
   People/Company/Project notes, extracts every action item / call-to-action, and
-  PROPOSES the USER'S OWN action items as tasks for validation. the user signs off
-  before any Task note is written (unattended runs stage them in
-  Tasks/Pending/Proposed Tasks.md). This is task-entry METHOD 2; METHOD 1 is
-  obsidian-create-task.
+  STAGES the USER'S OWN action items as tasks for validation. Every run, whether
+  interactive or unattended, writes them to Tasks/Pending/Proposed Tasks.md.
+  "Staged task" and "proposed task" are one and the same thing; use "staged".
+  the user approves them from the rundown, and only then is a Task note written.
+  This is task-entry METHOD 2; METHOD 1 is obsidian-create-task.
 ---
 
 # Process Meeting (Granola inbox → filed note + transcript + tasks)
@@ -22,14 +23,19 @@ Markdown. Those raw files have useful content but no vault structure: no
 `[[wikilinks]]`, Granola's own frontmatter, and action items as loose prose. This
 skill turns one raw meeting into (a) a crosslinked meeting note filed in
 `Meetings/Processed Meetings/`, (b) its raw transcript filed in
-`Meetings/Transcripts/`, and (c) a **validated** set of Tasks for the user's own
-action items.
+`Meetings/Transcripts/`, and (c) a set of **staged tasks** for the user's own
+action items, which the user validates.
 
-**Tasks are proposed, never auto-created.** Filing the meeting (note, transcript,
+**Vocabulary.** A "staged task" and a "proposed task" are the same thing: an
+extracted action item waiting in `Tasks/Pending/Proposed Tasks.md`. Never treat
+them as two concepts, never keep a separate "proposal list" in chat, and never
+present them any other way than the lettered Staged tasks list.
+
+**Tasks are staged, never auto-created.** Filing the meeting (note, transcript,
 entities, `## Action items`) happens straight away and needs no sign-off: the
 record has to get out of the inbox before the next Granola sync. Writing Task
-notes is gated: the user validates the extraction first. See
-"The validation gate" below; it is the one hard rule of this skill.
+notes is gated: the user validates the staged tasks first. See
+"The staging gate" below; it is the one hard rule of this skill.
 
 **Granola's summary note is the canonical record — never write your own.**
 Processing = relabel and file Granola's note, crosslink it, and mine **it** (not
@@ -124,17 +130,19 @@ the **company/client**, the **project or initiative** if any, **URLs/docs**, and
 **action items**.
 
 ### 2. Resolve & crosslink entities (auto-create missing)
-**Include the user as an attendee whenever he participated.** Granola records from
-the user's account and routinely omits the account owner from the attendee list — he
-shows up as **"You"** in the transcript. So by default add `- "[[Jane Doe]]"`
+**Include the user as an attendee whenever they took part.** Granola records from
+the user's account and routinely omits the account owner from the attendee list — they
+show up as **"You"** in the transcript. So by default add `- "[[Jane Doe]]"`
 to the processed note's `Attendees` (listed **first**), even when Granola's list
-doesn't name him. **Exception:** some notes are imports/shares of meetings the user did
+doesn't name them. **Exception:** some notes are imports/shares of meetings the user did
 **not** attend — the tell is a transcript with **no "You" segments** (all speakers
-are named/"Guest"). In that case do **not** add him; instead note in the body that
-the user was not an attendee (so his own action-item weighting in step 5 is skipped).
+are named/"Guest"). In that case do **not** add them; instead note in the body that
+the user was not an attendee (so their own action-item weighting in step 5 is skipped).
 
 For each attendee, company, and project:
-- If a note already exists (match by basename), link it.
+- If a note already exists, link it. Attendees come from the calendar invite, so
+  their spelling is reliable and a basename match is enough. Names in the body
+  are not: see "Resolving a name" below.
 - If not, **create it** per `obsidian-base-cleanup`: people under
   `People/<Company>/` (your own colleagues → `People/<your company>/`; external → their
   own company, creating a `Company`-tagged note if needed; prospective hires or
@@ -151,12 +159,53 @@ For each attendee, company, and project:
   (most recent first) once the note is filed in step 3. Every `Company`-tagged
   note carries a `Meetings` field (blank if none yet) alongside `Projects`.
 
+### Resolving a name (read this before linking or creating anyone)
+
+Granola's summary carries the transcription's spelling, so a name in the body is
+a **sound**, never a spelling. An exact basename match proves nothing: the vault
+can hold a real `[[Karen Field]]`, the bookkeeper, while a "Karen" in a
+conversation about the client's till system is Kieran Walsh, who runs it.
+Resolve every person, company, and product named in the body this way:
+
+1. **Check `known-names.md`** (next to this file). If the heard form is listed,
+   use the listed entity, picking by the "How to tell" column when one sound
+   maps to several people.
+2. **Collect every sound-alike.** List the `People/` and `Companies/` notes
+   whose name sounds like the heard form: same first name in another spelling,
+   one or two letters off, a different language's version (Karen, Kieran,
+   Ciaran; Jon, John, Joan). Do this even when one
+   note matches the spelling exactly.
+3. **Pick by context, not by spelling.** Read each candidate's `Role`,
+   `Division`, `Company`, `Notes`, and the meetings that link them. Choose the
+   one whose job fits what the sentence says they do. Staffing, allocation,
+   scoping, or SOW talk points to a PM. Infra cost points to an infra engineer.
+   A client's tech lead belongs to that client. The attendees and the meeting's
+   company narrow it further.
+4. **One fit: link it** and correct the spelling in the summary body, as the
+   Judgment & safety exception allows.
+5. **No fit, or two fits: do not link and do not create.** Write the name as
+   plain text in `## People mentioned`, as
+   `- Joan (unresolved name: could be [[A]] or [[B]])`, and ask the user in
+   the report. An unattended run leaves that bullet as is; the next interactive
+   run asks.
+6. **Create a new person note only when no sound-alike exists** and the
+   summary places the person (employer, role, or project). A bare first name
+   that sounds like someone already in the vault is that person or is
+   unresolved. It is never a new note.
+
+The same goes for companies and projects: "Title Wheel" with no matching note
+is a reason to look for a sound-alike or ask, never to coin an entity.
+
+**Report every resolution.** The run summary (step 8) lists each name that was
+changed or matched by sound, as `heard "Karen" → [[Kieran Walsh]]
+(till system context)`, and each name left unresolved. When the user confirms or
+corrects one, add the row to `known-names.md` in the same turn.
+
 **Also crosslink people named in the body, not just attendees.** Granola's
 summaries mention colleagues and contacts in prose (e.g. "Alex will…", "per
-Helena"). Scan the summary for every **person** named beyond the attendees and,
+Priya"). Scan the summary for every **person** named beyond the attendees and,
 for each one you can confidently identify, resolve or **create** their note the
-same way (matching an existing note by basename first — mind transcription
-variants like Alex/Alexx). This is how new people enter the vault. They get
+same way, following "Resolving a name" above. This is how new people enter the vault. They get
 linked via the `## People mentioned` section (step 3), **not** by editing links
 into Granola's verbatim body. Judgment: create a note for any clearly-real,
 placeable person (especially internal colleagues); **skip** garbled/uncertain
@@ -209,6 +258,12 @@ its `granola_id` **renamed to `granola_ref`** (same reason as the note — other
 the sync reclaims it). The move deletes it from `Meetings/Inbox/`. The note's
 `Transcript` field points back at this file: `Transcript: "[[<title>-transcript]]"`.
 
+**Add the transcript to its initiatives.** Append it to the `Related Transcripts`
+list of the meeting's `Initiative`, of the initiative its `Project` belongs to, and
+of any other initiative that has a section of its own in the summary. Use the full
+path and a dated alias, in date order:
+`- "[[Meetings/Transcripts/<YYYY>-wk.<WW>/<title>-transcript|YYYY-MM-DD <title>]]"`.
+
 ### 5. Extract action items / CTAs — from the summary note ONLY
 Scan **Granola's summary note** (especially its "Next Steps" / action bullets)
 for every action item, follow-up, commitment, or CTA. Capture the **action**,
@@ -218,26 +273,28 @@ The transcript is stored for reference only — **never mine it for tasks**
 (auto-transcription is too noisy to be a reliable source of commitments; Granola's
 summary is the curated record of what was actually agreed).
 
-### 6. Propose the USER'S OWN action items as tasks (do NOT create them yet)
+### 6. Stage the USER'S OWN action items as tasks (do NOT create them yet)
 Only items **the user** owns are task candidates ("I'll…", "the user will…", assigned to
-the user). the user is always an attendee (step 2), so always weigh the action items for
-his own. **"Note-taker" (or "notetaker") in a Granola summary means the user** — he owns
-the recording account — so any action assigned to the note-taker is his. For each of
+the user). The user is always an attendee (step 2), so always weigh the action items for
+their own. **"Note-taker" (or "notetaker") in a Granola summary means the user** — they own
+the recording account — so any action assigned to the note-taker is theirs. For each of
 the user's items, work out the full task shape per `obsidian-create-task`
 (title, `Project`/`Initiative`/`Company` inherited from the meeting — plain
 `General task` when the meeting had neither container, `Stakeholders` = the other
 people on the item, `Due Date` resolved against the
 meeting date / today or blank, `Links`, and
-`Notes: From [[<processed meeting basename>]]`), then **stop**. Nothing is written to
+`Notes: From [[<processed meeting basename>]]`), then **write the block to the
+staging queue** (see "The staging gate"). Nothing is written to
 `Tasks/Task Notes/` until step 6b.
 
 In `## Action items`, render the user's candidates as **plain** unchecked bullets
-suffixed `(proposed task, pending validation)`, never as `[[wikilinks]]`, since the
-task note doesn't exist yet and would be a broken link. Others' items stay plain
-bullets naming the owner.
+suffixed `(staged task, pending validation)`, never as `[[wikilinks]]`, since the
+task note doesn't exist yet and would be a broken link. Older notes carry the same
+marker worded `(proposed task, pending validation)`; read it as identical. Others'
+items stay plain bullets naming the owner.
 
 ### 6b. Validate, then create
-Run the validation gate below. Only the items the user approves become Task notes:
+Run the staging gate below. Only the staged tasks the user approves become Task notes:
 - Assign the **next free `Task Number`** at creation time (re-scan `Tasks/**`;
   never reuse a number projected earlier if the vault moved on), `Status: Not Started`.
 - File flat into `Tasks/Task Notes/` (no per-project subfolders). No kanban step —
@@ -248,12 +305,12 @@ Run the validation gate below. Only the items the user approves become Task note
   project or initiative note (see `obsidian-create-task`). A `General task` or
   `Personal Task` has no container, so nothing is appended.
 - Back-fill `## Action items` in the processed note: each created task's bullet
-  becomes `- [ ] [[Task title]]`. A rejected proposal keeps a plain bullet with
+  becomes `- [ ] [[Task title]]`. A rejected staged task keeps a plain bullet with
   `(not tracked as a task)`; the action item stays in the record either way.
+- Delete the task's block from the queue.
 
-If the gate can't be resolved on this run (unattended scan, or the user doesn't answer),
-the proposals go to the staging queue and the meeting stays fully filed with its
-`(proposed task, pending validation)` bullets. That is a complete, valid end state.
+A meeting whose staged tasks are still waiting is fully filed, with its
+`(staged task, pending validation)` bullets. That is a complete, valid end state.
 
 ### 7. Write the `## People mentioned` section
 After `## Action items`, append `## People mentioned` — a bullet list of `[[Person]]`
@@ -271,67 +328,32 @@ Delete the raw note from `Meetings/Inbox/` (its content now lives in
 to only unprocessed items). Run the broken-wikilink check from
 `obsidian-base-cleanup`: note→attendees, note→company/project/initiative,
 note↔transcript, note→mentioned-people, task↔note, and each container's new
-`Related Tasks` entry must all resolve. Pending proposals are
+`Related Tasks` entry must all resolve. Staged tasks are
 plain text, not wikilinks, so they can't break the check; if you see a
 `- [ ] [[Task title]]` bullet whose note doesn't exist, a task was approved but never
 written. Then summarize: attendees linked, people/entities created, transcript filed,
-and which action items were **proposed** as tasks (awaiting validation, or staged) vs.
-left as context. Report created tasks with their real numbers only once they exist.
+and which action items were **staged** as tasks vs. left as context. Do not list the
+staged tasks one by one here: they appear in the rundown's Staged tasks section. List every name resolved by sound and every name left
+unresolved, per "Resolving a name". Report created tasks with their real numbers only once they exist.
 
-## The validation gate
+## The staging gate
 
-Meeting-derived tasks are **proposals until the user says otherwise**. Extraction from a
+Meeting-derived tasks are **staged tasks until the user says otherwise**. Extraction from a
 summary is a judgment call (an owner can be misread, a "we should maybe" can look like
 a commitment, one item can split into three), so the user reviews the list before it
 lands in the Tasks base. This gate applies to **METHOD 2 only**: tasks the user asks for
 directly (`obsidian-create-task`, METHOD 1) are already validated by the asking.
 
-### Presenting the proposals (interactive runs)
+**One path for every run.** Interactive or unattended, the extraction always goes to
+the staging queue, and the rundown always shows the queue. There is no separate
+"proposal" list in chat. Do not present extracted tasks as projected `#numbers`, do
+not wait for an answer in the same turn, and do not skip the queue because the user is
+present.
 
-After filing the meeting(s), report the extraction in this exact shape, one block per
-meeting, blocks separated by a blank line:
+### Staging (every run)
 
-```
-I extracted these tasks from [[20260716 GTM session]]:
-
-* #412 - Send the launch outreach to Sarah Chen (AWS, due 2026-08-04)
-* #413 - Draft the offering one-pager (Widget Launch)
-
-I extracted these tasks from [[20260717 Acme sync]]:
-
-* #414 - Review the benchmark report
-
-Approve all, or tell me which to drop or edit.
-```
-
-- `#XXX` is the **projected** `Task Number`: current highest across `Tasks/**` plus
-  one, incrementing down the list, continuing across meetings in the batch. It is a
-  handle for the conversation, not a reservation. Re-derive the real number when you
-  actually create the note, and if it shifted, report the number you assigned.
-- The bullet is `* #XXX - <Task title>`. Append only the metadata that exists, in
-  parentheses, comma-separated: company, project or initiative, `due YYYY-MM-DD`,
-  stakeholders if they add signal. Blank fields are simply absent. No metadata at
-  all is fine.
-- One bullet per task, one block per meeting, even for a single task or a single
-  meeting. A meeting that yielded none gets no block; say so in one line
-  (`No tasks for me out of [[20260718 standup]].`).
-- Then **wait**. Do not create anything in the same turn as the proposal.
-
-### Reading the answer
-
-- Blanket yes ("approve", "all good", "go ahead", "yes") → create every proposal.
-- Selective ("drop 2", "not #413", "just the first one") → create the rest, delete
-  the dropped ones.
-- Edits ("#412 is due Friday", "retitle 413 to X", "that one is General task") →
-  apply, then create. Re-show the corrected list only if the edits were substantial.
-- Silence or a topic change → nothing is created; stage the proposals (below).
-- **Never infer approval** from a message that only discusses the meeting, and never
-  treat approval of one meeting's block as covering another's.
-
-### Staging (unattended runs)
-
-An unattended run (the auto-scan, or any run with nobody to ask) files the meeting
-normally, then appends one block per meeting to `Tasks/Pending/Proposed Tasks.md`:
+After filing the meeting, append one block per meeting to
+`Tasks/Pending/Proposed Tasks.md`:
 
 ```markdown
 ### From [[20260716 GTM session]] (staged 2026-07-29)
@@ -345,13 +367,28 @@ normally, then appends one block per meeting to `Tasks/Pending/Proposed Tasks.md
 
 Store no `Task Number` (it would go stale). Carry both `Project` and `Initiative`
 so the container survives the wait, with the unused one blank. Omit or leave blank
-any field the meeting didn't give you. That note is **untagged** so it stays out of the Tasks base, the
-kanban boards, and the rundown; keep it that way. The daily rundown flags a non-empty
-queue, and any later interactive run reads the queue back in the format above (mixing
-freshly-extracted blocks and staged ones, projected numbers computed at read-back).
-On approval, create the task and **delete its block** from the queue; on rejection,
-delete the block and mark the meeting's action-item bullet `(not tracked as a task)`.
-An empty queue means the file ends after its header comment.
+any field the meeting didn't give you. A meeting that yielded no staged task gets no
+block. The note is **untagged** so it stays out of the Tasks base and the kanban
+boards. The rundown reads it and lists every staged task, lettered A, B, C…, in its
+Staged tasks section (see `obsidian-daily-rundown`).
+
+### Approval
+
+The user answers by letter, from the rundown's Staged tasks list.
+
+- Blanket yes ("approve", "all good", "go ahead", "yes") → create every staged task.
+- Selective ("drop C", "not F", "just A and B") → create the rest, delete the dropped
+  ones.
+- Edits ("D is due Friday", "retitle G to X", "that one is General task") → apply, then
+  create. Re-show the corrected list only if the edits were substantial.
+- Silence or a topic change → nothing is created; the tasks stay staged.
+- **Never infer approval** from a message that only discusses the meeting, and never
+  treat approval of one meeting's block as covering another's.
+
+On approval, create the task (next free `Task Number` at that moment) and **delete its
+block** from the queue; on rejection, delete the block and mark the meeting's
+action-item bullet `(not tracked as a task)`. An empty queue means the file ends
+after its header comment.
 
 ## Automatic processing (the auto-scan)
 A local scheduled task (`obsidian-process-meetings` in `~/.claude/scheduled-tasks/`)
@@ -363,8 +400,9 @@ not yet filed — moving finished notes/transcripts out of the inbox and into th
 `<YYYY>-wk.<WW>/` buckets so the next Granola sync can't overwrite them.
 Transcript-only meetings (no `type: note` file yet) are left alone; they get
 picked up on a later pass once Granola's summary has synced.
-It **never creates Task notes** (nobody is there to validate): it stages its task
-proposals in `Tasks/Pending/Proposed Tasks.md` per the validation gate above.
+It **never creates Task notes** (nobody is there to validate): it stages its tasks in
+`Tasks/Pending/Proposed Tasks.md` per the staging gate above, exactly as an
+interactive run does.
 
 ## Judgment & safety
 - **Never rewrite a note or transcript body.** Copy it verbatim; only add
@@ -376,7 +414,8 @@ proposals in `Tasks/Pending/Proposed Tasks.md` per the validation gate above.
     a mis-heard company name, a colleague's name spelled phonetically, an
     acronym heard wrong). Only when
     the correct entity is unambiguous; never rephrase content, fix "regular" prose,
-    or change meaning. If unsure, leave it and flag it. The transcript stays fully
+    or change meaning. If unsure, leave it and flag it. `known-names.md` lists the
+    manglings seen so far; "Resolving a name" (step 2) is the procedure. The transcript stays fully
     verbatim — correct names only in the summary body.
 - **Move, don't leave copies in the inbox** — a leftover raw note in
   `Meetings/Inbox/` with the same basename as the filed one breaks wikilink
@@ -384,8 +423,8 @@ proposals in `Tasks/Pending/Proposed Tasks.md` per the validation gate above.
 - Distinguish a real **CTA/action item** from mere discussion — don't manufacture
   tasks from every sentence.
 - **Never write a Task note from a meeting without the user's explicit sign-off.** Filing
-  the meeting is unconditional; creating tasks is not. When in doubt, propose or stage.
-  Over-proposing is cheap (he drops a line); a task he never agreed to pollutes the
+  the meeting is unconditional; creating tasks is not. When in doubt, stage it.
+  Over-staging is cheap (they drop a letter); a task they never agreed to pollutes the
   base, the kanban, and the rundown.
 - Prefer a blank property over an invented value; don't guess a due date or owner.
 - Task `Status` frontmatter is the single source of truth (new tasks start

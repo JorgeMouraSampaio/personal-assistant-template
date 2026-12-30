@@ -42,9 +42,52 @@ Everything is plain Markdown with YAML frontmatter. No databases, no lock-in.
    `wiki/` pages. See [raw/README.md](raw/README.md).
 6. *(Optional)* Open the folder in **Claude Code** — `CLAUDE.md` and the skills
    under `.claude/skills/` teach it the whole system.
-7. Start entering data: create a **Company** first (so People and Projects can
+7. Tell Claude who you are: "My name is <your name> and I work at <company>.
+   Replace Jane Doe and Acme with those in the skills and templates." The skills
+   use Jane Doe as the name of the vault's owner.
+8. Start entering data: create a **Company** first (so People and Projects can
    link to it), then People, Initiatives, Projects, Tasks. Creating a note inside
    `People/`, `Companies/`, `Projects/`, `Initiatives/`, or `Tasks/` triggers the matching template.
+
+## Try it first with the demo
+
+The vault ships with a small made-up company, so you can see everything working
+before you add your own notes. In the demo you are **Jane Doe**, a project lead at
+**Acme**. Your client is **Tidewheel Coffee**, a chain of six coffee shops that
+wants a loyalty app. There are 17 tasks, two projects, one initiative, one past
+meeting, and one new meeting waiting in the inbox.
+
+Open the vault folder in Claude Code and type these one at a time:
+
+1. **"Run `python3 DEMO/demo.py shift`"** moves the demo dates so that they fit
+   today. Do this first, or most tasks show as overdue.
+2. **"What's on my plate?"** files the meeting in the inbox, then lists your open
+   tasks: ongoing, blocked, overdue, due today, and the days ahead. At the end
+   come the staged tasks, lettered A, B, C.
+3. **"Approve A and B, drop the rest"** turns two staged tasks into real ones.
+   They appear on the board in `Tasks/Tasks Kanban.base`.
+4. **"I need to send the pilot plan to Sarah by Friday"** adds a task linked to
+   Sarah Chen.
+5. **"Show me the Grow Repeat Clients initiative"** gives its tasks, milestones,
+   projects, and what you are waiting on.
+6. **"I'm done for today on the loyalty app"** writes a session note.
+
+To see what Claude had to work with in step 2, open the two `Tidewheel weekly
+check-in` files in `Meetings/Inbox/` before you run it. One is the meeting summary
+and the other is the raw transcript. Both contain mistakes that real transcription
+makes: the client is written "Title Wheel", and Kieran Walsh is written "Karen",
+which is also the name of Acme's bookkeeper. Claude should link the right person
+and tell you how it decided.
+
+**When you want to start on your own data**, say "Remove the demo" or run:
+
+```bash
+python3 DEMO/demo.py remove
+```
+
+That only lists what would go: the demo notes, plus any note that links to one of
+them. Add `--yes` to move them to `.trash/` inside the vault. Then you can delete
+the `DEMO/` folder. The script needs Python 3.8 or later and no packages.
 
 ## How it works
 
@@ -70,8 +113,8 @@ Everything is plain Markdown with YAML frontmatter. No databases, no lock-in.
 - **Meetings flow**: raw notes land in `Meetings/Inbox/` (quarantined, transient),
   get processed into `Meetings/Processed Meetings/` (crosslinked, date-prefixed,
   bucketed by ISO week) with transcripts in `Meetings/Transcripts/`. Action items
-  the user owns are **proposed** as tasks, and only become Task notes once the
-  user approves them; unattended runs stage them in `Tasks/Pending/`.
+  the user owns are **staged** in `Tasks/Pending/` and listed as A, B, C… in the
+  daily rundown. They only become Task notes once the user approves them.
 - **Knowledge layer**: `raw/` is an immutable Web Clipper inbox, `Resources/` is
   the structured base over it, and `wiki/` holds LLM-owned synthesis pages
   (untagged, so they stay out of every base and board).
@@ -84,11 +127,15 @@ the skills under [.claude/skills/](.claude/skills/).
 - *"I need to send the proposal to Sarah by Friday"* → a crosslinked, due-dated
   task appears on the kanban.
 - *"Process my meeting notes"* → inbox notes become crosslinked meeting records;
-  new people/companies get notes automatically; your action items come back as
-  proposals to approve.
-- *"What's on my plate today?"* → a daily rundown note bucketed by due date.
+  new people/companies get notes automatically; your action items are staged for
+  you to approve. Misheard names are matched to the right person by context.
+- *"What's on my plate today?"* → a daily rundown note bucketed by due date, after
+  any new meetings in the inbox are processed.
 - *"Book my tasks"* → open tasks are packed into free calendar slots, sized by
-  their `Effort`, previewed before anything is created.
+  their `Effort`, previewed before anything is created. Events are green when on
+  time and red when overdue.
+- *"Move this one to the backlog"* → the task loses its due date and waits in its
+  own section of the rundown.
 - *"Process my resources"* → web clippings become Resource notes and wiki pages.
 - *"I'm done for today"* → a session log with what was done, decisions made, and
   task statuses updated.

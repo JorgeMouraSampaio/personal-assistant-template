@@ -13,15 +13,39 @@ description: >-
   the user asks "what's on my plate",
   "backlog",
   "daily rundown", "on-demand rundown", "end-of-day rundown", "what's due", or when
-  a scheduled run fires. Reads every task note's Status and Due Date; creates no
+  a scheduled run fires. Every run first checks Meetings/Inbox/ for unprocessed
+  meetings and processes them (obsidian-process-meeting) so their staged tasks
+  appear in the rundown. Reads every task note's Status and Due Date; creates no
   tasks and changes no Statuses.
 ---
 
 # Task Rundown (open tasks by due date → digest note)
 
-A read-only digest: scan the Tasks base, bucket open tasks by `Due Date`, and
+A digest of the Tasks base, built after the Step 0 meeting check: bucket open tasks
+by `Due Date`, and
 write one rundown note. Read `obsidian-base-cleanup` for the vault model
 (wikilink quoting, folder layout) — this skill assumes it.
+
+## Step 0: process unprocessed meetings first (every run)
+
+Before building any rundown, scheduled or on-demand, do a quick check of
+`Meetings/Inbox/` for meetings that are not yet filed:
+
+1. List `Meetings/Inbox/*.md`, skipping `README.md` and `*-transcript.md`.
+2. For each `type: note` file, read its `granola_id`. It is unprocessed when no note
+   under `Meetings/Processed Meetings/` (recursive) carries a matching `granola_ref`.
+   If one does, the raw file is a re-synced duplicate: delete it and its transcript.
+3. A transcript with no paired `type: note` file is not processable. Leave it.
+4. If any unprocessed meeting exists, run `obsidian-process-meeting` on all of them
+   **before** the rundown. That skill files each meeting and writes its staged tasks
+   to `Tasks/Pending/Proposed Tasks.md`.
+5. Then build the rundown. Its Staged tasks section now includes the new ones.
+6. In the chat reply, say in one line how many meetings were processed (or that the
+   inbox was clean). Do not list the staged tasks in that line: the Staged tasks
+   section does it.
+
+Do not ask permission for step 4. Processing files notes and stages tasks. It never
+creates a Task note.
 
 ## Triggers and modes
 
@@ -47,6 +71,13 @@ trigger.
   `.base` files).
 - **Open** = `Status` is `Not Started`, `In Progress`, or `Blocked`. Completed and
   Discarded never appear.
+- **Backlog** (heading `## Backlog 🗄️`): every open task with `Backlog: Y`, and
+  **only** here, whatever its Status. A backlog task stays out of Ongoing Tasks,
+  Blocked, every due-date bucket, No due date, and All Ongoing Tasks. Backlog tasks
+  carry no `Due Date` (it is cleared when a task moves to the backlog). Render each as
+  `- #<Task Number> [[Title]] · [[Project]] · Status`, plus `· Blocked: <Blocker>` when
+  it is Blocked. Sort by container, then Task Number. A task leaves the backlog when
+  `Backlog` is cleared, usually together with a new `Due Date`.
 - **Blocked** (heading `## Blocked ⛔`): every task with `Status: Blocked`, and
   **only** here. A Blocked task stays out of Ongoing Tasks, every due-date bucket,
   and No due date, since the user cannot act on it until the blocker clears. (End of
@@ -105,7 +136,7 @@ trigger.
 
 ## Morning layout (9am job + default on-demand)
 
-Eleven sections, always present (empty bucket → `- None.`), in order. **Ongoing Tasks
+Twelve sections, always present (empty bucket → `- None.`), in order. **Ongoing Tasks
 leads** (active work first), then Blocked, then the due-date buckets:
 
 1. **Ongoing Tasks** — every `Status: In Progress` task, cross-cutting (see above)
@@ -121,8 +152,9 @@ leads** (active work first), then Blocked, then the due-date buckets:
 11. **No due date** — heading `## No due date ⚠️`; every open task with a blank
     `Due Date`, regardless of Status (undated In Progress tasks appear here too, and
     also under Ongoing Tasks)
+12. **Backlog** — heading `## Backlog 🗄️`; every open `Backlog: Y` task (see above)
 
-No footer (Due later is a listed section).
+Then the closing **Staged tasks** section (see The rundown note). No other footer.
 
 ## End-of-day layout (6pm job + on-demand "end-of-day rundown")
 
@@ -145,10 +177,11 @@ the due-date buckets:
    also under Ongoing Tasks)
 11. **All Ongoing Tasks** — every open task, the complete list (a superset of
     everything above, including due-today and due-later tasks, regardless of
-    Status), sorted by due date then Task Number, undated last. (Distinct from
-    "Ongoing Tasks" above, which is filtered to `In Progress` only.)
+    Status, backlog tasks excepted), sorted by due date then Task Number, undated
+    last. (Distinct from "Ongoing Tasks" above, which is filtered to `In Progress` only.)
+12. **Backlog** — heading `## Backlog 🗄️`; every open `Backlog: Y` task (see above)
 
-No footer — All Ongoing Tasks already lists everything.
+Then the closing **Staged tasks** section (see The rundown note). No other footer.
 
 ## The rundown note
 
@@ -188,19 +221,22 @@ Generated: 2026-07-08 18:00 (end-of-day, scheduled)
 ```
 
 (The morning layout uses the same frontmatter, heading `# Task Rundown — <Weekday>,
-<date>`, and its eleven sections in the order listed above — Ongoing Tasks, Blocked ⛔, Overdue,
-Due today, the five forward business-day buckets, Due later, and No due date ⚠️ —
-with no footer. `Generated`'s label is the mode + trigger, e.g. `(morning, scheduled)`
+<date>`, and its twelve sections in the order listed above — Ongoing Tasks, Blocked ⛔, Overdue,
+Due today, the five forward business-day buckets, Due later, No due date ⚠️, and Backlog 🗄️ —
+then a closing Staged tasks section. `Generated`'s label is the mode + trigger, e.g. `(morning, scheduled)`
 or `(morning, on-demand)`.)
 
 - Every section always present; an empty bucket gets `- None.`
-- **Pending task proposals.** If `Tasks/Pending/Proposed Tasks.md` holds any proposal
-  blocks, append a final `## Pending task proposals ⚠️` section (both layouts) with one
-  bullet per staged proposal: `- <Task title> (from [[<meeting>]])` plus due date if
-  set. This is the **only** conditional section: when the queue is empty, omit it
-  entirely. Flag it in the chat rundown too, with the count and a nudge to validate
-  ("3 task proposals from 2 meetings waiting on your OK"). Proposals are not tasks:
-  never number them, never count them in the due-date buckets or in All Ongoing Tasks.
+- **Staged tasks.** The last section of both layouts, always present, heading
+  `## Staged tasks`. It lists every staged task in `Tasks/Pending/Proposed Tasks.md`
+  (a "staged task" and a "proposed task" are the same thing), one bullet per task,
+  lettered A, B, C… in queue order so the user can refer to them (in the note and in
+  chat): `- A. <Task title> (from [[<meeting>]])` plus the due date if set. When the
+  queue is empty, write `- None.`.
+  **In the chat rundown, always render every staged task as its own lettered bullet**,
+  grouped by meeting, never just a count. Add one line at the end: "Approve all, or
+  tell me which letters to drop or edit." Staged tasks are not tasks yet: never
+  number them, never count them in the due-date buckets or in All Ongoing Tasks.
 - **Retention:** keep only the current rundown. After writing today's, delete
   every other note in `Tasks/Rundowns/` — past rundowns have no value (they're
   disposable digests, not records), so only one ever exists at a time. (The
@@ -210,8 +246,10 @@ or `(morning, on-demand)`.)
 ## Guardrails
 
 - Read-only with respect to tasks: never create tasks, never touch `Status` or
-  any other task frontmatter from this skill. That includes the pending-proposal
-  queue: this skill only reports it, never creates from it or edits it.
+  any other task frontmatter from this skill. That includes the staging queue: this
+  skill reports it, never creates tasks from it, and never edits it. The only writing
+  this skill triggers is the meeting processing in Step 0, which files meetings and
+  appends to the queue through `obsidian-process-meeting`.
 - `Tasks/Rundowns/` and `Tasks/Pending/` are shielded from the Task folder template
   (a `Noop.md` Templater mapping plus guards inside `Templates/Task.md`); keep it
   that way, both are created fully-formed.

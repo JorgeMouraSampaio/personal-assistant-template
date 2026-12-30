@@ -23,7 +23,7 @@ skill assumes it.
 **No validation gate here.** Asking for a task IS the validation, so METHOD 1
 creates the note straight away. Tasks mined from a meeting (METHOD 2,
 `obsidian-process-meeting`) are different: they are proposed to the user and only
-written once he signs off. That skill owns the gate; this one is the schema and
+written once they sign off. That skill owns the gate; this one is the schema and
 numbering it borrows.
 
 ## Task note schema
@@ -57,7 +57,7 @@ Links:                       # URL(s) mentioned for the task (doc, ticket, etc.)
 
 A Blocked task also carries `Blocker: "<one sentence>"`, quoted, placed right
 after `Status`: what the task waits on and who owns it. Add it only when the user
-says the task is blocked, in his words. Clear it to blank when the task leaves
+says the task is blocked, in their words. Clear it to blank when the task leaves
 `Blocked`. A new task starts `Blocked` only when the user says so at creation.
 
 **Filename** = the short title only, e.g. `Send invoice.md` — do NOT prefix the
@@ -126,6 +126,10 @@ Pull these out of the sentence; leave blank what isn't stated (don't invent):
   person has no note yet, **create it** under `People/<Company>/` (follow
   `obsidian-base-cleanup`); infer their company from context (internal colleagues
   named with roles like CFO/HR → your own org).
+  A dictated or misspelled name is a sound, not a spelling: before linking or
+  creating, follow "Resolving a name" in `obsidian-process-meeting` and check
+  its `known-names.md`. Pick the existing person whose role fits the task; ask
+  when two fit.
 - **Company** — the client/company the work concerns. A task under a project or
   an initiative inherits that container's `Company`. Otherwise: if the
   stakeholders are internal staff and no client is named, use your own org; if a
